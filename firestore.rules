@@ -1,0 +1,357 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidDateKey(val) {
+      return val is string && val.size() == 10 && val.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+        (!('email' in data) || (data.email is string && data.email.size() <= 120)) &&
+        (!('age' in data) || (data.age is int && data.age >= 13 && data.age <= 120)) &&
+        data.preferredBedtimeMinutes is int && data.preferredBedtimeMinutes >= 0 && data.preferredBedtimeMinutes < 1440 &&
+        data.preferredWakeMinutes is int && data.preferredWakeMinutes >= 0 && data.preferredWakeMinutes < 1440 &&
+        data.sleepGoalMinutes is int && data.sleepGoalMinutes >= 240 && data.sleepGoalMinutes <= 720 &&
+        data.activityLevel in ['SEDENTARY', 'MODERATE', 'ACTIVE', 'ATHLETE'] &&
+        data.nightWindowStartMinutes is int && data.nightWindowStartMinutes >= 0 && data.nightWindowStartMinutes < 1440 &&
+        data.nightWindowEndMinutes is int && data.nightWindowEndMinutes >= 0 && data.nightWindowEndMinutes < 1440 &&
+        data.morningReportNotifEnabled is bool &&
+        data.bedtimeReminderEnabled is bool &&
+        data.healthConnectEnabled is bool &&
+        data.usageAccessEnabled is bool &&
+        data.onboardingCompleted is bool &&
+        (!('baselineRestingHr' in data) || (data.baselineRestingHr is number && data.baselineRestingHr >= 30 && data.baselineRestingHr <= 180)) &&
+        (!('baselineHrvMs' in data) || (data.baselineHrvMs is number && data.baselineHrvMs >= 5 && data.baselineHrvMs <= 300)) &&
+        data.streakCount is int && data.streakCount >= 0 && data.streakCount <= 10000 &&
+        data.personalBestSleepMinutes is int && data.personalBestSleepMinutes >= 0 && data.personalBestSleepMinutes <= 1440;
+    }
+
+    function isValidSleepSession(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        isValidDateKey(data.sessionDateKey) &&
+        data.lastActivityAtMs is int && data.lastActivityAtMs >= 0 &&
+        (!('screenOffAtMs' in data) || (data.screenOffAtMs is int && data.screenOffAtMs >= 0)) &&
+        data.estimatedRestStartMs is int && data.estimatedRestStartMs >= 0 &&
+        (!('confirmedRestStartMs' in data) || (data.confirmedRestStartMs is int && data.confirmedRestStartMs >= 0)) &&
+        (!('estimatedWakeMs' in data) || (data.estimatedWakeMs is int && data.estimatedWakeMs >= 0)) &&
+        (!('confirmedWakeMs' in data) || (data.confirmedWakeMs is int && data.confirmedWakeMs >= 0)) &&
+        data.totalRestMinutes is int && data.totalRestMinutes >= 0 && data.totalRestMinutes <= 1440 &&
+        (!('actualSleepMinutes' in data) || (data.actualSleepMinutes is int && data.actualSleepMinutes >= 0 && data.actualSleepMinutes <= 1440)) &&
+        (!('sleepEfficiencyPercent' in data) || (data.sleepEfficiencyPercent is int && data.sleepEfficiencyPercent >= 0 && data.sleepEfficiencyPercent <= 100)) &&
+        (!('deepMinutes' in data) || (data.deepMinutes is int && data.deepMinutes >= 0 && data.deepMinutes <= 720)) &&
+        (!('remMinutes' in data) || (data.remMinutes is int && data.remMinutes >= 0 && data.remMinutes <= 720)) &&
+        (!('lightMinutes' in data) || (data.lightMinutes is int && data.lightMinutes >= 0 && data.lightMinutes <= 720)) &&
+        (!('awakeMinutes' in data) || (data.awakeMinutes is int && data.awakeMinutes >= 0 && data.awakeMinutes <= 720)) &&
+        data.sleepScore is int && data.sleepScore >= 0 && data.sleepScore <= 100 &&
+        data.sleepConsistencyScore is int && data.sleepConsistencyScore >= 0 && data.sleepConsistencyScore <= 100 &&
+        data.detectionSource in ['PHONE_SCREEN_OFF', 'PHONE_USAGE_EVENTS', 'HEALTH_CONNECT', 'MANUAL_CONFIRMATION'] &&
+        data.confidenceLevel in ['LOW', 'MEDIUM', 'HIGH'] &&
+        data.sessionStatus in ['WAITING_ACTIVITY', 'POSSIBLE_REST', 'REST_ACTIVE', 'POSSIBLE_WAKE', 'AWAITING_CONFIRMATION', 'COMPLETED'] &&
+        (!('healthConnectRecordId' in data) || (data.healthConnectRecordId is string && data.healthConnectRecordId.size() <= 128)) &&
+        (!('notes' in data) || (data.notes is string && data.notes.size() <= 500));
+    }
+
+    function isValidRecoveryRecord(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        isValidDateKey(data.measurementDateKey) &&
+        (!('sleepSessionId' in data) || (data.sleepSessionId is string && data.sleepSessionId.size() <= 128)) &&
+        (!('recoveryScore' in data) || (data.recoveryScore is int && data.recoveryScore >= 0 && data.recoveryScore <= 100)) &&
+        data.recoveryStatus in ['EXCELLENT', 'GOOD', 'MODERATE', 'NEEDS_ATTENTION', 'INSUFFICIENT_DATA'] &&
+        (!('restingHeartRateBpm' in data) || (data.restingHeartRateBpm is number && data.restingHeartRateBpm >= 30 && data.restingHeartRateBpm <= 180)) &&
+        (!('hrvRmssdMs' in data) || (data.hrvRmssdMs is number && data.hrvRmssdMs >= 5 && data.hrvRmssdMs <= 300)) &&
+        (!('respiratoryRateBrpm' in data) || (data.respiratoryRateBrpm is number && data.respiratoryRateBrpm >= 5 && data.respiratoryRateBrpm <= 60)) &&
+        (!('stepsCount' in data) || (data.stepsCount is int && data.stepsCount >= 0 && data.stepsCount <= 200000)) &&
+        data.calculationVersion is string && data.calculationVersion.size() >= 1 && data.calculationVersion.size() <= 20 &&
+        data.recommendationText is string && data.recommendationText.size() >= 1 && data.recommendationText.size() <= 500;
+    }
+
+    function isValidMotivationEntry(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.messageId is string && data.messageId.size() >= 1 && data.messageId.size() <= 80 &&
+        data.category in ['GOOD_SLEEP', 'LOW_SLEEP', 'RECOVERY_EXCELLENT', 'RECOVERY_GOOD', 'RECOVERY_MODERATE', 'RECOVERY_LOW', 'STREAK'] &&
+        data.messageText is string && data.messageText.size() >= 1 && data.messageText.size() <= 500 &&
+        (!('sleepSessionId' in data) || (data.sleepSessionId is string && data.sleepSessionId.size() <= 128)) &&
+        isValidDateKey(data.dateKey);
+    }
+
+    function isValidAchievement(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.achievementKey is string && data.achievementKey.size() >= 1 && data.achievementKey.size() <= 64 &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 100 &&
+        data.description is string && data.description.size() >= 1 && data.description.size() <= 300 &&
+        isValidDateKey(data.unlockedDateKey);
+    }
+
+    function isValidConnectedDevice(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.deviceName is string && data.deviceName.size() >= 1 && data.deviceName.size() <= 100 &&
+        data.platformSource in ['ANDROID_HEALTH_CONNECT', 'WEAR_OS', 'PHONE_USAGE_STATS'] &&
+        data.syncStatus in ['CONNECTED', 'PERMISSION_NEEDED', 'DISCONNECTED', 'UNAVAILABLE'] &&
+        (!('lastSyncedAtMs' in data) || (data.lastSyncedAtMs is int && data.lastSyncedAtMs >= 0));
+    }
+
+    function isValidGymWorkoutLog(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        isValidDateKey(data.workoutDateKey) &&
+        data.workoutNames is list && data.workoutNames.size() >= 1 && data.workoutNames.size() <= 8 &&
+        data.exercisesCompleted is list && data.exercisesCompleted.size() >= 1 && data.exercisesCompleted.size() <= 50 &&
+        data.totalExercisesPlanned is int && data.totalExercisesPlanned >= 1 && data.totalExercisesPlanned <= 50 &&
+        data.durationMinutes is int && data.durationMinutes >= 5 && data.durationMinutes <= 360 &&
+        data.waterIntakeLiters is number && data.waterIntakeLiters >= 0 && data.waterIntakeLiters <= 12 &&
+        data.waterTargetLiters is number && data.waterTargetLiters >= 1.5 && data.waterTargetLiters <= 10 &&
+        data.recoveryChecklistDone is int && data.recoveryChecklistDone >= 0 && data.recoveryChecklistDone <= 10 &&
+        data.motivationMessage is string && data.motivationMessage.size() >= 1 && data.motivationMessage.size() <= 500 &&
+        data.completedAtMs is int && data.completedAtMs >= 0;
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'displayName', 'preferredBedtimeMinutes', 'preferredWakeMinutes',
+                         'sleepGoalMinutes', 'activityLevel', 'nightWindowStartMinutes', 'nightWindowEndMinutes',
+                         'morningReportNotifEnabled', 'bedtimeReminderEnabled', 'healthConnectEnabled',
+                         'usageAccessEnabled', 'onboardingCompleted', 'streakCount', 'personalBestSleepMinutes',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'displayName', 'email', 'age', 'preferredBedtimeMinutes', 'preferredWakeMinutes',
+                         'sleepGoalMinutes', 'activityLevel', 'nightWindowStartMinutes', 'nightWindowEndMinutes',
+                         'morningReportNotifEnabled', 'bedtimeReminderEnabled', 'healthConnectEnabled',
+                         'usageAccessEnabled', 'onboardingCompleted', 'baselineRestingHr', 'baselineHrvMs',
+                         'streakCount', 'personalBestSleepMinutes', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       isValidUserProfile(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       isValidUserProfile(incoming(), userId) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'displayName', 'email', 'age', 'preferredBedtimeMinutes', 'preferredWakeMinutes',
+                         'sleepGoalMinutes', 'activityLevel', 'nightWindowStartMinutes', 'nightWindowEndMinutes',
+                         'morningReportNotifEnabled', 'bedtimeReminderEnabled', 'healthConnectEnabled',
+                         'usageAccessEnabled', 'onboardingCompleted', 'baselineRestingHr', 'baselineHrvMs',
+                         'streakCount', 'personalBestSleepMinutes', 'updatedAt'
+                       ]);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      match /sleep_sessions/{sessionId} {
+        allow get: if isOwner(userId) && isValidId(sessionId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(sessionId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'sessionDateKey', 'lastActivityAtMs', 'estimatedRestStartMs',
+                           'totalRestMinutes', 'sleepScore', 'sleepConsistencyScore',
+                           'detectionSource', 'confidenceLevel', 'sessionStatus',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'sessionDateKey', 'lastActivityAtMs', 'screenOffAtMs',
+                           'estimatedRestStartMs', 'confirmedRestStartMs', 'estimatedWakeMs',
+                           'confirmedWakeMs', 'totalRestMinutes', 'actualSleepMinutes',
+                           'sleepEfficiencyPercent', 'deepMinutes', 'remMinutes',
+                           'lightMinutes', 'awakeMinutes', 'sleepScore', 'sleepConsistencyScore',
+                           'detectionSource', 'confidenceLevel', 'sessionStatus',
+                           'healthConnectRecordId', 'notes', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                         isValidSleepSession(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(sessionId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                         isValidSleepSession(incoming(), userId) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'sessionDateKey', 'lastActivityAtMs', 'screenOffAtMs',
+                           'estimatedRestStartMs', 'confirmedRestStartMs', 'estimatedWakeMs',
+                           'confirmedWakeMs', 'totalRestMinutes', 'actualSleepMinutes',
+                           'sleepEfficiencyPercent', 'deepMinutes', 'remMinutes',
+                           'lightMinutes', 'awakeMinutes', 'sleepScore', 'sleepConsistencyScore',
+                           'detectionSource', 'confidenceLevel', 'sessionStatus',
+                           'healthConnectRecordId', 'notes', 'updatedAt'
+                         ]);
+
+        allow delete: if isOwner(userId) && isValidId(sessionId);
+      }
+
+      match /recovery_records/{recordId} {
+        allow get: if isOwner(userId) && isValidId(recordId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(recordId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'measurementDateKey', 'recoveryStatus',
+                           'calculationVersion', 'recommendationText', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'measurementDateKey', 'sleepSessionId', 'recoveryScore',
+                           'recoveryStatus', 'restingHeartRateBpm', 'hrvRmssdMs',
+                           'respiratoryRateBrpm', 'stepsCount', 'calculationVersion',
+                           'recommendationText', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                         isValidRecoveryRecord(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(recordId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                         isValidRecoveryRecord(incoming(), userId) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'sleepSessionId', 'recoveryScore', 'recoveryStatus',
+                           'restingHeartRateBpm', 'hrvRmssdMs', 'respiratoryRateBrpm',
+                           'stepsCount', 'calculationVersion', 'recommendationText', 'updatedAt'
+                         ]);
+
+        allow delete: if isOwner(userId) && isValidId(recordId);
+      }
+
+      match /motivation_history/{entryId} {
+        allow get: if isOwner(userId) && isValidId(entryId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(entryId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'messageId', 'category', 'messageText', 'dateKey', 'createdAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'messageId', 'category', 'messageText', 'sleepSessionId', 'dateKey', 'createdAt'
+                         ]) &&
+                         incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                         isValidMotivationEntry(incoming(), userId);
+
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(entryId);
+      }
+
+      match /sleep_achievements/{achievementId} {
+        allow get: if isOwner(userId) && isValidId(achievementId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(achievementId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'achievementKey', 'title', 'description', 'unlockedDateKey', 'createdAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'achievementKey', 'title', 'description', 'unlockedDateKey', 'createdAt'
+                         ]) &&
+                         incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                         isValidAchievement(incoming(), userId);
+
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(achievementId);
+      }
+
+      match /connected_devices/{deviceId} {
+        allow get: if isOwner(userId) && isValidId(deviceId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(deviceId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'deviceName', 'platformSource', 'syncStatus', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'deviceName', 'platformSource', 'syncStatus', 'lastSyncedAtMs', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                         isValidConnectedDevice(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(deviceId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                         isValidConnectedDevice(incoming(), userId) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'deviceName', 'syncStatus', 'lastSyncedAtMs', 'updatedAt'
+                         ]);
+
+        allow delete: if isOwner(userId) && isValidId(deviceId);
+      }
+
+      match /gym_workouts/{workoutId} {
+        allow get: if isOwner(userId) && isValidId(workoutId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(workoutId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'workoutDateKey', 'workoutNames', 'exercisesCompleted',
+                           'totalExercisesPlanned', 'durationMinutes', 'waterIntakeLiters',
+                           'waterTargetLiters', 'recoveryChecklistDone', 'motivationMessage',
+                           'completedAtMs', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'workoutDateKey', 'workoutNames', 'exercisesCompleted',
+                           'totalExercisesPlanned', 'durationMinutes', 'waterIntakeLiters',
+                           'waterTargetLiters', 'recoveryChecklistDone', 'motivationMessage',
+                           'completedAtMs', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                         isValidGymWorkoutLog(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(workoutId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                         isValidGymWorkoutLog(incoming(), userId) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'workoutNames', 'exercisesCompleted', 'totalExercisesPlanned',
+                           'durationMinutes', 'waterIntakeLiters', 'waterTargetLiters',
+                           'recoveryChecklistDone', 'motivationMessage', 'completedAtMs', 'updatedAt'
+                         ]);
+
+        allow delete: if isOwner(userId) && isValidId(workoutId);
+      }
+    }
+  }
+}

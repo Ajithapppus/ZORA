@@ -1,0 +1,256 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Somna user profile, sleep goals, baselines, and permission/notification preferences.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "displayName": { "type": "string" },
+        "email": { "type": "string" },
+        "age": { "type": "integer" },
+        "preferredBedtimeMinutes": { "type": "integer" },
+        "preferredWakeMinutes": { "type": "integer" },
+        "sleepGoalMinutes": { "type": "integer" },
+        "activityLevel": { "type": "string", "enum": ["SEDENTARY", "MODERATE", "ACTIVE", "ATHLETE"] },
+        "nightWindowStartMinutes": { "type": "integer" },
+        "nightWindowEndMinutes": { "type": "integer" },
+        "morningReportNotifEnabled": { "type": "boolean" },
+        "bedtimeReminderEnabled": { "type": "boolean" },
+        "healthConnectEnabled": { "type": "boolean" },
+        "usageAccessEnabled": { "type": "boolean" },
+        "onboardingCompleted": { "type": "boolean" },
+        "baselineRestingHr": { "type": "number" },
+        "baselineHrvMs": { "type": "number" },
+        "streakCount": { "type": "integer" },
+        "personalBestSleepMinutes": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp" }
+      },
+      "required": [
+        "userId",
+        "displayName",
+        "preferredBedtimeMinutes",
+        "preferredWakeMinutes",
+        "sleepGoalMinutes",
+        "activityLevel",
+        "nightWindowStartMinutes",
+        "nightWindowEndMinutes",
+        "morningReportNotifEnabled",
+        "bedtimeReminderEnabled",
+        "healthConnectEnabled",
+        "usageAccessEnabled",
+        "onboardingCompleted",
+        "streakCount",
+        "personalBestSleepMinutes",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SleepSession": {
+      "title": "SleepSession",
+      "description": "Automatic phone inactivity rest session and optional Health Connect sleep record.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "sessionDateKey": { "type": "string" },
+        "lastActivityAtMs": { "type": "integer" },
+        "screenOffAtMs": { "type": "integer" },
+        "estimatedRestStartMs": { "type": "integer" },
+        "confirmedRestStartMs": { "type": "integer" },
+        "estimatedWakeMs": { "type": "integer" },
+        "confirmedWakeMs": { "type": "integer" },
+        "totalRestMinutes": { "type": "integer" },
+        "actualSleepMinutes": { "type": "integer" },
+        "sleepEfficiencyPercent": { "type": "integer" },
+        "deepMinutes": { "type": "integer" },
+        "remMinutes": { "type": "integer" },
+        "lightMinutes": { "type": "integer" },
+        "awakeMinutes": { "type": "integer" },
+        "sleepScore": { "type": "integer" },
+        "sleepConsistencyScore": { "type": "integer" },
+        "detectionSource": {
+          "type": "string",
+          "enum": ["PHONE_SCREEN_OFF", "PHONE_USAGE_EVENTS", "HEALTH_CONNECT", "MANUAL_CONFIRMATION"]
+        },
+        "confidenceLevel": { "type": "string", "enum": ["LOW", "MEDIUM", "HIGH"] },
+        "sessionStatus": {
+          "type": "string",
+          "enum": [
+            "WAITING_ACTIVITY",
+            "POSSIBLE_REST",
+            "REST_ACTIVE",
+            "POSSIBLE_WAKE",
+            "AWAITING_CONFIRMATION",
+            "COMPLETED"
+          ]
+        },
+        "healthConnectRecordId": { "type": "string" },
+        "notes": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp" }
+      },
+      "required": [
+        "userId",
+        "sessionDateKey",
+        "lastActivityAtMs",
+        "estimatedRestStartMs",
+        "totalRestMinutes",
+        "sleepScore",
+        "sleepConsistencyScore",
+        "detectionSource",
+        "confidenceLevel",
+        "sessionStatus",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "RecoveryRecord": {
+      "title": "RecoveryRecord",
+      "description": "Daily recovery calculation from sleep, HRV, resting heart rate, and activity.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "measurementDateKey": { "type": "string" },
+        "sleepSessionId": { "type": "string" },
+        "recoveryScore": { "type": "integer" },
+        "recoveryStatus": {
+          "type": "string",
+          "enum": ["EXCELLENT", "GOOD", "MODERATE", "NEEDS_ATTENTION", "INSUFFICIENT_DATA"]
+        },
+        "restingHeartRateBpm": { "type": "number" },
+        "hrvRmssdMs": { "type": "number" },
+        "respiratoryRateBrpm": { "type": "number" },
+        "stepsCount": { "type": "integer" },
+        "calculationVersion": { "type": "string" },
+        "recommendationText": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp" }
+      },
+      "required": [
+        "userId",
+        "measurementDateKey",
+        "recoveryStatus",
+        "calculationVersion",
+        "recommendationText",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "MotivationHistoryEntry": {
+      "title": "MotivationHistoryEntry",
+      "description": "Record of personalized morning motivational messages displayed to avoid repetition.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "messageId": { "type": "string" },
+        "category": { "type": "string" },
+        "messageText": { "type": "string" },
+        "sleepSessionId": { "type": "string" },
+        "dateKey": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp" }
+      },
+      "required": ["userId", "messageId", "category", "messageText", "dateKey", "createdAt"]
+    },
+    "SleepAchievement": {
+      "title": "SleepAchievement",
+      "description": "Unlocked user sleep and consistency milestones.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "achievementKey": { "type": "string" },
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "unlockedDateKey": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp" }
+      },
+      "required": ["userId", "achievementKey", "title", "description", "unlockedDateKey", "createdAt"]
+    },
+    "ConnectedDevice": {
+      "title": "ConnectedDevice",
+      "description": "Health Connect and wearable integration status.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "deviceName": { "type": "string" },
+        "platformSource": {
+          "type": "string",
+          "enum": ["ANDROID_HEALTH_CONNECT", "WEAR_OS", "PHONE_USAGE_STATS"]
+        },
+        "syncStatus": {
+          "type": "string",
+          "enum": ["CONNECTED", "PERMISSION_NEEDED", "DISCONNECTED", "UNAVAILABLE"]
+        },
+        "lastSyncedAtMs": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp" }
+      },
+      "required": ["userId", "deviceName", "platformSource", "syncStatus", "createdAt", "updatedAt"]
+    },
+    "GymWorkoutLog": {
+      "title": "GymWorkoutLog",
+      "description": "Completed gym workout sessions tracking workouts chosen, exercises done, hydration liters, recovery steps, and motivation.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "workoutDateKey": { "type": "string" },
+        "workoutNames": { "type": "array", "items": { "type": "string" } },
+        "exercisesCompleted": { "type": "array", "items": { "type": "string" } },
+        "totalExercisesPlanned": { "type": "integer" },
+        "durationMinutes": { "type": "integer" },
+        "waterIntakeLiters": { "type": "number" },
+        "waterTargetLiters": { "type": "number" },
+        "recoveryChecklistDone": { "type": "integer" },
+        "motivationMessage": { "type": "string" },
+        "completedAtMs": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp" }
+      },
+      "required": [
+        "userId",
+        "workoutDateKey",
+        "workoutNames",
+        "exercisesCompleted",
+        "totalExercisesPlanned",
+        "durationMinutes",
+        "waterIntakeLiters",
+        "waterTargetLiters",
+        "recoveryChecklistDone",
+        "motivationMessage",
+        "completedAtMs",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Authenticated user profile and sleep preferences."
+    },
+    "/users/{userId}/sleep_sessions/{sessionId}": {
+      "schema": { "$ref": "#/entities/SleepSession" },
+      "description": "User-owned automatic and confirmed sleep sessions."
+    },
+    "/users/{userId}/recovery_records/{recordId}": {
+      "schema": { "$ref": "#/entities/RecoveryRecord" },
+      "description": "User-owned daily recovery scores and health metrics."
+    },
+    "/users/{userId}/motivation_history/{entryId}": {
+      "schema": { "$ref": "#/entities/MotivationHistoryEntry" },
+      "description": "History of shown daily motivational messages."
+    },
+    "/users/{userId}/sleep_achievements/{achievementId}": {
+      "schema": { "$ref": "#/entities/SleepAchievement" },
+      "description": "Unlocked user sleep streak and personal best achievements."
+    },
+    "/users/{userId}/connected_devices/{deviceId}": {
+      "schema": { "$ref": "#/entities/ConnectedDevice" },
+      "description": "Connected health data sources and sync states."
+    },
+    "/users/{userId}/gym_workouts/{workoutId}": {
+      "schema": { "$ref": "#/entities/GymWorkoutLog" },
+      "description": "User-owned completed gym workouts, exercises, water intake, and motivation history."
+    }
+  }
+}

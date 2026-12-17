@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="somna_amoled_black">#FF000000</color>
+    <color name="somna_secondary_dark">#FF050506</color>
+    <color name="somna_card_dark">#FF0B080A</color>
+    <color name="somna_purple_primary">#FFFF6B7A</color>
+    <color name="somna_teal_recovery">#FFFF5263</color>
+</resources>

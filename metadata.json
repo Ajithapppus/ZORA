@@ -1,0 +1,8 @@
+{
+  "name": "ZORA",
+  "description": "Smart sleep monitoring and recovery tracking using automatic phone inactivity detection, Health Connect, and personalized morning insights.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
