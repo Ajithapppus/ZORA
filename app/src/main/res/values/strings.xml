@@ -51,4 +51,6 @@
     <string name="overuse_monitor_pause">Pause Alerts</string>
     <string name="notif_action_turn_off_overuse">Turn Off</string>
     <string name="created_by_ajith">Created by Ajith</string>
+    <string name="share_apk_chooser">Share ZORA App (.apk)</string>
+    <string name="share_github_link_chooser">Share ZORA Mobile Download Link</string>
 </resources>

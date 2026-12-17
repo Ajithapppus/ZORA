@@ -36,6 +36,7 @@ import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.rounded.Logout
 import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.AddAPhoto
+import androidx.compose.material.icons.rounded.Android
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.ColorLens
@@ -46,12 +47,14 @@ import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.Notifications
+import androidx.compose.material.icons.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.PhoneAndroid
 import androidx.compose.material.icons.rounded.PhotoLibrary
 import androidx.compose.material.icons.rounded.Policy
 import androidx.compose.material.icons.rounded.Schedule
+import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.Sync
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.rounded.Watch
@@ -103,6 +106,7 @@ import com.example.data.model.ConnectedDevice
 import com.example.data.model.DeviceSource
 import com.example.data.model.DeviceSyncStatus
 import com.example.data.model.UserProfile
+import com.example.domain.AppApkDistributor
 import com.example.domain.SleepCalculator
 import com.example.health.HealthConnectAvailability
 import com.example.health.HealthConnectManager
@@ -110,6 +114,7 @@ import com.example.health.SmartwatchConnectionState
 import com.example.tracking.PendingRestState
 import com.example.tracking.UsageInactivityTracker
 import com.example.ui.components.CustomColorPickerDialog
+import com.example.ui.components.DownloadZoraAppDialog
 import com.example.ui.components.ExportReportDialog
 import com.example.ui.components.ScoreBarConfig
 import com.example.ui.components.ScoreBarModel
@@ -169,6 +174,8 @@ fun ProfileDevicesScreen(
     onSelectScoreBarModel: (ScoreBarModel) -> Unit = {},
     onUpdateScoreBarConfig: (ScoreBarConfig) -> Unit = { onSelectScoreBarModel(it.model) },
     onResetScoreBarConfig: () -> Unit = { onUpdateScoreBarConfig(ScoreBarConfig()) },
+    githubDownloadUrl: String = pendingState.githubDownloadUrl,
+    onSaveGithubDownloadUrl: (String) -> Unit = {},
     avatarPath: String? = null,
     onPickProfileImage: (Uri) -> Unit = {},
     onRemoveProfileImage: () -> Unit = {},
@@ -188,6 +195,7 @@ fun ProfileDevicesScreen(
     var showPrivacyDialog by remember { mutableStateOf(false) }
     var showDeleteConfirm by remember { mutableStateOf(false) }
     var showExportDialog by remember { mutableStateOf(false) }
+    var showDownloadAppDialog by remember { mutableStateOf(false) }
     var showScoreBarPicker by remember { mutableStateOf(false) }
 
     val photoPickerLauncher = rememberLauncherForActivityResult(
@@ -303,6 +311,11 @@ fun ProfileDevicesScreen(
                                     metrics = metrics,
                                     onUpdateNotifications = onUpdateNotifications
                                 )
+                                DownloadShareAppCard(
+                                    githubDownloadUrl = githubDownloadUrl,
+                                    metrics = metrics,
+                                    onOpenDownloadDialog = { showDownloadAppDialog = true }
+                                )
                                 PrivacyAndAccountCard(
                                     metrics = metrics,
                                     onOpenExportDialog = { showExportDialog = true },
@@ -386,6 +399,13 @@ fun ProfileDevicesScreen(
                             profile = profile,
                             metrics = metrics,
                             onUpdateNotifications = onUpdateNotifications
+                        )
+                    }
+                    item {
+                        DownloadShareAppCard(
+                            githubDownloadUrl = githubDownloadUrl,
+                            metrics = metrics,
+                            onOpenDownloadDialog = { showDownloadAppDialog = true }
                         )
                     }
                     item {
@@ -508,6 +528,14 @@ fun ProfileDevicesScreen(
             onUpdateConfig = onUpdateScoreBarConfig,
             onResetDefault = onResetScoreBarConfig,
             onDismiss = { showScoreBarPicker = false }
+        )
+    }
+
+    if (showDownloadAppDialog) {
+        DownloadZoraAppDialog(
+            savedGithubUrl = githubDownloadUrl,
+            onSaveGithubUrl = onSaveGithubDownloadUrl,
+            onDismiss = { showDownloadAppDialog = false }
         )
     }
 
@@ -1381,6 +1409,102 @@ private fun NotificationsSettingsCard(
                 },
                 colors = SwitchDefaults.colors(checkedThumbColor = SomnaPrimaryPurple)
             )
+        }
+    }
+}
+
+@Composable
+private fun DownloadShareAppCard(
+    githubDownloadUrl: String,
+    metrics: SomnaLayoutMetrics,
+    onOpenDownloadDialog: () -> Unit
+) {
+    val context = LocalContext.current
+    val apkSizeLabel = remember(context) {
+        AppApkDistributor.formatApkSizeLabel(AppApkDistributor.getInstalledApkSizeBytes(context))
+    }
+    val hasGithubLink = githubDownloadUrl.isNotBlank()
+
+    SomnaGlowCard(
+        glowColor = SomnaRecoveryTeal,
+        glowAlpha = 0.14f,
+        contentPadding = metrics.cardPadding
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(end = 8.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.Android,
+                    contentDescription = null,
+                    tint = SomnaRecoveryTeal
+                )
+                Column {
+                    Text(
+                        text = "Mobile App Download (.apk)",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = SomnaTextPrimary
+                    )
+                    Text(
+                        text = "Save or share installable ZORA.apk instead of source code files",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = SomnaTextSecondary
+                    )
+                }
+            }
+            SomnaStatusBadge(
+                text = apkSizeLabel,
+                icon = Icons.Rounded.Download,
+                tint = SomnaRecoveryTeal
+            )
+        }
+
+        Spacer(modifier = Modifier.height(12.dp))
+
+        Button(
+            onClick = onOpenDownloadDialog,
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 48.dp)
+                .testTag("profile_download_share_apk_button"),
+            shape = RoundedCornerShape(14.dp),
+            colors = ButtonDefaults.buttonColors(
+                containerColor = SomnaRecoveryTeal,
+                contentColor = SomnaOnAccent
+            )
+        ) {
+            Icon(Icons.Rounded.Share, contentDescription = null, modifier = Modifier.size(18.dp))
+            Spacer(Modifier.width(8.dp))
+            Text("Download / Share ZORA App (.apk)", maxLines = 1)
+        }
+
+        if (hasGithubLink) {
+            Spacer(modifier = Modifier.height(8.dp))
+            OutlinedButton(
+                onClick = {
+                    AppApkDistributor.buildOpenGithubIntent(githubDownloadUrl)?.let { intent ->
+                        runCatching { context.startActivity(intent) }
+                    }
+                },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 48.dp)
+                    .testTag("profile_open_github_apk_button"),
+                shape = RoundedCornerShape(14.dp),
+                border = BorderStroke(1.dp, SomnaPrimaryPurple.copy(alpha = 0.55f))
+            ) {
+                Icon(Icons.Rounded.OpenInNew, contentDescription = null, tint = SomnaPrimaryPurple, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(8.dp))
+                Text("Open GitHub APK Releases", color = SomnaPrimaryPurple, maxLines = 1)
+            }
         }
     }
 }

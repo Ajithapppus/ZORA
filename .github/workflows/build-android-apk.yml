@@ -1,0 +1,74 @@
+name: Build ZORA Android APK
+
+on:
+  push:
+    branches:
+      - main
+      - master
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-apk:
+    name: Build & Publish ZORA APK
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Prepare signing keystore and environment defaults
+        run: |
+          if [ ! -f debug.keystore ] && [ -f debug.keystore.base64 ]; then
+            base64 -d debug.keystore.base64 > debug.keystore
+          fi
+          if [ ! -f .env ] && [ -f .env.example ]; then
+            cp .env.example .env
+          fi
+          chmod +x gradlew
+
+      - name: Set up Gradle cache
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Build ZORA Android APK
+        run: ./gradlew :app:assembleDebug --no-daemon
+
+      - name: Package downloadable APK
+        run: |
+          mkdir -p dist
+          cp app/build/outputs/apk/debug/app-debug.apk dist/ZORA-Android-v1.0.apk
+          ls -lh dist/ZORA-Android-v1.0.apk
+
+      - name: Upload APK build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ZORA-Android-v1.0.apk
+          path: dist/ZORA-Android-v1.0.apk
+          if-no-files-found: error
+
+      - name: Publish APK to GitHub Releases (latest)
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest
+          name: ZORA Android App (APK)
+          body: |
+            Installable Android app package (**ZORA**) built automatically from source.
+
+            ### How to install on your phone:
+            1. Scroll down to **Assets** below and tap **`ZORA-Android-v1.0.apk`**.
+            2. Open the downloaded file from your browser or **Files** app.
+            3. Allow **Install unknown apps** if Android asks, then tap **Install**.
+          files: dist/ZORA-Android-v1.0.apk
+          prerelease: false
+          generate_release_notes: true

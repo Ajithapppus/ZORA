@@ -1955,6 +1955,17 @@ class SomnaViewModel(
         }
     }
 
+    fun setGithubDownloadUrl(rawUrl: String) {
+        viewModelScope.launch {
+            val saved = pendingStore.setGithubDownloadUrl(rawUrl)
+            _scanStatusMessage.value = when {
+                !saved -> "Enter a valid HTTPS GitHub link (e.g. https://github.com/name/zora)"
+                rawUrl.isBlank() -> "GitHub APK link cleared"
+                else -> "GitHub APK Releases link saved"
+            }
+        }
+    }
+
     fun saveProfileAvatar(uri: Uri) {
         viewModelScope.launch {
             onSaveAvatarUri(currentUserId, uri)

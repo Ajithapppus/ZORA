@@ -64,7 +64,8 @@ data class PendingRestState(
     val scoreBarColorStyle: String = com.example.ui.components.ScoreBarColorStyle.THEME_DEFAULT.name,
     val scoreBarShowGlow: Boolean = true,
     val scoreBarShowPercentUnit: Boolean = false,
-    val scoreBarAnimateMotion: Boolean = true
+    val scoreBarAnimateMotion: Boolean = true,
+    val githubDownloadUrl: String = ""
 ) {
     fun toScoreBarConfig(): com.example.ui.components.ScoreBarConfig =
         com.example.ui.components.ScoreBarConfig(
@@ -128,6 +129,7 @@ class PendingSessionStore(private val context: Context) {
         val SCORE_BAR_SHOW_GLOW = booleanPreferencesKey("score_bar_show_glow")
         val SCORE_BAR_SHOW_PERCENT_UNIT = booleanPreferencesKey("score_bar_show_percent_unit")
         val SCORE_BAR_ANIMATE_MOTION = booleanPreferencesKey("score_bar_animate_motion")
+        val GITHUB_DOWNLOAD_URL = stringPreferencesKey("github_download_url")
 
         fun profileAvatarPathKey(userId: String) =
             stringPreferencesKey("profile_avatar_path_${userId.filter { it.isLetterOrDigit() || it == '_' || it == '-' }}")
@@ -191,7 +193,10 @@ class PendingSessionStore(private val context: Context) {
             scoreBarColorStyle = com.example.ui.components.ScoreBarColorStyle.fromRaw(prefs[Keys.SCORE_BAR_COLOR_STYLE]).name,
             scoreBarShowGlow = prefs[Keys.SCORE_BAR_SHOW_GLOW] ?: true,
             scoreBarShowPercentUnit = prefs[Keys.SCORE_BAR_SHOW_PERCENT_UNIT] ?: false,
-            scoreBarAnimateMotion = prefs[Keys.SCORE_BAR_ANIMATE_MOTION] ?: true
+            scoreBarAnimateMotion = prefs[Keys.SCORE_BAR_ANIMATE_MOTION] ?: true,
+            githubDownloadUrl = com.example.domain.AppApkDistributor
+                .normalizeGithubReleaseUrl(prefs[Keys.GITHUB_DOWNLOAD_URL].orEmpty())
+                .orEmpty()
         )
     }
 
@@ -238,6 +243,9 @@ class PendingSessionStore(private val context: Context) {
             prefs[Keys.SCORE_BAR_SHOW_GLOW] = state.scoreBarShowGlow
             prefs[Keys.SCORE_BAR_SHOW_PERCENT_UNIT] = state.scoreBarShowPercentUnit
             prefs[Keys.SCORE_BAR_ANIMATE_MOTION] = state.scoreBarAnimateMotion
+            prefs[Keys.GITHUB_DOWNLOAD_URL] = com.example.domain.AppApkDistributor
+                .normalizeGithubReleaseUrl(state.githubDownloadUrl)
+                .orEmpty()
         }
     }
 
@@ -325,6 +333,22 @@ class PendingSessionStore(private val context: Context) {
             prefs[Keys.SCORE_BAR_SHOW_PERCENT_UNIT] = config.showPercentUnit
             prefs[Keys.SCORE_BAR_ANIMATE_MOTION] = config.animateMotion
         }
+    }
+
+    suspend fun setGithubDownloadUrl(rawUrl: String): Boolean {
+        val trimmed = rawUrl.trim()
+        if (trimmed.isEmpty()) {
+            context.somnaDataStore.edit { prefs ->
+                prefs[Keys.GITHUB_DOWNLOAD_URL] = ""
+            }
+            return true
+        }
+        val normalized = com.example.domain.AppApkDistributor.normalizeGithubReleaseUrl(trimmed)
+            ?: return false
+        context.somnaDataStore.edit { prefs ->
+            prefs[Keys.GITHUB_DOWNLOAD_URL] = normalized
+        }
+        return true
     }
 
     suspend fun setThemeOption(option: SomnaThemeOption, disableNightMode: Boolean = true) {

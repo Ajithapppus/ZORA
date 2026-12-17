@@ -3415,6 +3415,43 @@ class ExampleUnitTest {
         assertEquals(62, com.example.ui.components.computeAnimatedDisplayScore(92L, 0.62f))
         assertEquals(100, com.example.ui.components.computeAnimatedDisplayScore(100L, 1.0f))
     }
+
+    @Test
+    fun appApkDistributor_normalizesGithubReleasesUrlsAndFormatsApkSize() {
+        assertEquals(
+            "https://github.com/ajith/zora/releases/latest",
+            com.example.domain.AppApkDistributor.normalizeGithubReleaseUrl("https://github.com/ajith/zora")
+        )
+        assertEquals(
+            "https://github.com/ajith/zora/releases/latest",
+            com.example.domain.AppApkDistributor.normalizeGithubReleaseUrl("github.com/ajith/zora.git/")
+        )
+        assertEquals(
+            "https://github.com/ajith/zora/releases/latest",
+            com.example.domain.AppApkDistributor.normalizeGithubReleaseUrl("https://www.github.com/ajith/zora/tree/main")
+        )
+        assertEquals(
+            "https://github.com/ajith/zora/releases/tag/v1.0",
+            com.example.domain.AppApkDistributor.normalizeGithubReleaseUrl("https://github.com/ajith/zora/releases/tag/v1.0")
+        )
+        assertEquals(
+            "https://github.com/ajith/zora/actions",
+            com.example.domain.AppApkDistributor.normalizeGithubReleaseUrl("https://github.com/ajith/zora/actions")
+        )
+
+        // Rejects insecure or off-domain links
+        assertNull(com.example.domain.AppApkDistributor.normalizeGithubReleaseUrl(""))
+        assertNull(com.example.domain.AppApkDistributor.normalizeGithubReleaseUrl("http://github.com/ajith/zora"))
+        assertNull(com.example.domain.AppApkDistributor.normalizeGithubReleaseUrl("javascript:alert(1)"))
+        assertNull(com.example.domain.AppApkDistributor.normalizeGithubReleaseUrl("https://evil.com/ajith/zora"))
+        assertNull(com.example.domain.AppApkDistributor.normalizeGithubReleaseUrl("https://github.com/ajith"))
+        assertNull(com.example.domain.AppApkDistributor.normalizeGithubReleaseUrl("https://github.com/ajith/../other"))
+
+        assertEquals("Ready to export", com.example.domain.AppApkDistributor.formatApkSizeLabel(null))
+        assertEquals("Ready to export", com.example.domain.AppApkDistributor.formatApkSizeLabel(0L))
+        assertEquals("512 KB", com.example.domain.AppApkDistributor.formatApkSizeLabel(512L * 1024L))
+        assertEquals("14.5 MB", com.example.domain.AppApkDistributor.formatApkSizeLabel((14.5 * 1024.0 * 1024.0).toLong()))
+    }
 }
 
 

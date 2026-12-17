@@ -1264,6 +1264,8 @@ private fun AuthenticatedSomnaHost(
                                         onSelectScoreBarModel = { viewModel.selectScoreBarModel(it) },
                                         onUpdateScoreBarConfig = { viewModel.updateScoreBarConfig(it) },
                                         onResetScoreBarConfig = { viewModel.resetScoreBarConfig() },
+                                        githubDownloadUrl = pendingState.githubDownloadUrl,
+                                        onSaveGithubDownloadUrl = { viewModel.setGithubDownloadUrl(it) },
                                         avatarPath = profileAvatarPath,
                                         onPickProfileImage = { viewModel.saveProfileAvatar(it) },
                                         onRemoveProfileImage = { viewModel.removeProfileAvatar() },
